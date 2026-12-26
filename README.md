@@ -207,7 +207,7 @@ For each account in the CRM, the notebook:
 - **JSONL + Delta append** — raw data is never overwritten; every snapshot is fully auditable
 - **Israel timezone** (`Asia/Jerusalem`) throughout — timestamps match the team's working hours
 - **Rate limiting** — 300ms sleep between API calls to stay within Tavily quotas
-- **Secrets-based API key** — key is pulled at runtime via `dbutils.secrets.get()` from a Databricks Secret Scope, never hardcoded or typed into a widget
+- **Databricks Secrets** — key is retrieved at runtime via `dbutils.secrets.get`, never hardcoded or exposed in logs
 
 </details>
 
@@ -297,15 +297,30 @@ Import the four `.ipynb` notebooks into your Databricks workspace via **Repos** 
 
 ### 2 — Configure Your API Key
 
-The pipeline reads the Tavily key at runtime via `dbutils.secrets.get()` — the Databricks-native way to manage credentials, so the key is never typed into a widget or committed to the repo.
+Store your Tavily API key securely using **Databricks Secrets** via the Databricks CLI:
 
 ```bash
-# Using the Databricks CLI
+# 1. Create a secret scope
 databricks secrets create-scope account_intelligence
-databricks secrets put-secret account_intelligence tavily_api_key --string-value "tvly-your-key-here"
-```
 
-Or create the scope and secret from **Workspace Settings → Secrets** in the UI. The scope/key names must match what `02_bronze_tavily_ingestion.ipynb` expects: scope `account_intelligence`, key `tavily_api_key`.
+# 2. Store the API key (you'll be prompted to paste the value)
+databricks secrets put-secret account_intelligence tavily_api_key
+
+The Bronze notebook automatically retrieves the key at runtime via:
+api_key = dbutils.secrets.get(
+    scope="account_intelligence",
+    key="tavily_api_key"
+)
+
+</details>
+
+<details>
+<summary><b>Option B: Databricks widget</b> (interactive)</summary>
+<br/>
+
+The Bronze notebook prompts for the key at the top via `dbutils.widgets` — just paste it in and run.
+
+</details>
 
 ### 3 — Run in Order
 
@@ -344,10 +359,7 @@ databricks-account-intelligence/
 ├── 📓 01_setup.ipynb                             Unity Catalog, schemas, seed data
 ├── 📓 02_bronze_tavily_ingestion.ipynb           Tavily API → JSONL → Delta
 ├── 📓 03_silver_ai_enrichment.ipynb              Dedup + LLM enrichment → structured signals
-├── 📓 04_gold_account_360.ipynb                  Account 360 summary + detail tables
-│
-└── 📂 scripts/
-    └── 📓 manual_tavily_check.ipynb              Manual, ad-hoc Tavily connectivity check (not an automated test)
+└── 📓 04_gold_account_360.ipynb                  Account 360 summary + detail tables
 ```
 
 <br/>
@@ -372,9 +384,9 @@ LLM enrichment runs inside SQL via Databricks' `ai_query()` function — no Pyth
 </td>
 <td width="30%" valign="top">
 
-### 🔐 Databricks Secrets, Not Widgets
+### 🔐 Secrets Never Committed
 
-API keys are never hardcoded or typed into a widget — they're resolved at runtime via `dbutils.secrets.get()` from a Unity Catalog-governed Secret Scope, the platform-native way to manage credentials.
+API keys live in `.env` (git-ignored) or Databricks widgets at runtime. The `.gitignore` was set up before the first commit — no secrets in history.
 
 </td>
 </tr>
@@ -392,10 +404,11 @@ API keys are never hardcoded or typed into a widget — they're resolved at runt
 | ✅ | **Account 360 Summary** | Executive-level prioritized view |
 | ✅ | **Account Signals Detail** | Article-level drill-down table |
 | ✅ | **Priority Triage Logic** | Automated Critical / High / Expansion / Stable classification |
-| ✅ | **Databricks Workflows** | Scheduled orchestration via a Databricks Job |
+| 🔲 | **Databricks Workflows** | Scheduled orchestration via Lakeflow Jobs |
 | 🔲 | **Delta Live Tables** | Data quality expectations and monitoring |
-| ✅ | **Genie Space** | Natural-language Q&A on the Gold layer |
-| ✅ | **AI/BI Dashboard** | Executive-ready visual analytics |
+| 🔲 | **Genie Space** | Natural-language dashboard on Gold layer |
+| 🔲 | **AI/BI Dashboard** | Executive-ready visual analytics |
+| 🔲 | **CI/CD with DABs** | Databricks Asset Bundles for deployment automation |
 | 🔲 | **CRM Writeback** | Sync insights back to Salesforce / HubSpot |
 | 🔲 | **Real-Time Alerts** | Notifications for high-risk account changes |
 
@@ -433,7 +446,7 @@ Contributions are welcome! Whether it's a new enrichment model, a Genie space co
 <details>
 <summary><b>❌ Tavily API returns HTTP 401 / 403</b></summary>
 
-- Verify the secret is set: `databricks secrets get-secret account_intelligence tavily_api_key`
+- Verify your API key is stored in Databricks Secrets (scope: account_intelligence, key: tavily_api_key)
 - Check the key hasn't expired — regenerate at [tavily.com](https://tavily.com)
 - Ensure outbound HTTPS to `api.tavily.com` is allowed (run the connectivity check in `01_setup`)
 
