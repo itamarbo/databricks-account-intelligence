@@ -396,7 +396,6 @@ API keys are never hardcoded or typed into a widget — they're resolved at runt
 | 🔲 | **Delta Live Tables** | Data quality expectations and monitoring |
 | ✅ | **Genie Space** | Natural-language Q&A on the Gold layer |
 | ✅ | **AI/BI Dashboard** | Executive-ready visual analytics |
-| 🔲 | **CI/CD with DABs** | Databricks Asset Bundles for deployment automation |
 | 🔲 | **CRM Writeback** | Sync insights back to Salesforce / HubSpot |
 | 🔲 | **Real-Time Alerts** | Notifications for high-risk account changes |
 
