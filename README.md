@@ -210,7 +210,7 @@ All four schemas, the volume, and every column of the CRM table carry a SQL `COM
 For each account in the CRM, the notebook:
 
 1. Builds a targeted search query: `"<company>" business news earnings OR product launch OR acquisition OR risk`
-2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, `time_range: month`, up to 5 results per account)
+2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, last 90 days, up to 5 results per account), excluding video, social, and blog sites
 3. Writes raw results as a timestamped **JSONL snapshot** to the Unity Catalog Volume
 4. Appends to `bronze.tavily_raw_news` Delta table with `source_file` and `ingested_at_il` metadata
 
@@ -231,19 +231,22 @@ This is where raw web text becomes structured intelligence:
 1. **Deduplication** — `ROW_NUMBER()` over account and URL keeps the freshest version of each article. An article that mentions two customers counts for both
 2. **LLM Inference** — Databricks `ai_query()` calls **Llama 3.3 70B Instruct** with a carefully engineered prompt
 3. **JSON Parsing** — `from_json()` extracts the structured output into typed columns
-4. **Signal Date** — `signal_date` is parsed from the article's publication date, or the day it was first ingested when no date is available
+4. **Source Filter** — Videos, social posts, blogs, and stock quote pages are removed before the LLM call
+5. **Signal Date** — `signal_date` is the date of the event itself when the LLM can find it in the text. Otherwise it is the article date, because a search result date can be the last page update rather than the original publication
 
-The LLM returns a JSON object with five fields per article:
+The LLM returns a JSON object with seven fields per article:
 
 | Field | Type | Description |
 |:--|:--|:--|
 | `sentiment` | `positive / neutral / negative` | Overall tone of the article for this account |
-| `risk_score` | `1–10` | Business risk severity (10 = critical churn/security risk) |
+| `is_relevant` | Boolean | Whether the article reports a specific event about this company. Only relevant articles reach Gold |
+| `event_date` | Date | When the event happened |
+| `risk_score` | `1–10` | Risk to the contract renewal, not to investors. A share price move alone scores 1–3 |
 | `signal_category` | Enum | `financial`, `product_launch`, `m_and_a`, `security_incident`, `regulatory`, `partnership`, `other` |
 | `executive_summary` | String | One-sentence briefing for an Account Executive |
-| `recommended_action` | String | Concrete next step the AE should take |
+| `recommended_action` | String | Specific next step tied to the event |
 
-**Model config:** `temperature: 0.1` for more consistent output, `max_tokens: 250`, `responseFormat: json_object`
+**Model config:** `temperature: 0.1` for more consistent output, `max_tokens: 350`, `responseFormat: json_object`
 
 </details>
 
@@ -279,13 +282,13 @@ One row per account. Joins CRM data with aggregated signal metrics and applies *
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Rules are evaluated top to bottom, and only articles from the **last 30 days** count. News alone never makes an account Critical: a close renewal and weak internal health must support it.
+Rules are evaluated top to bottom, and only relevant events from the **last 90 days** count. News alone never makes an account Critical: a close renewal and weak internal health must support it.
 
 **Columns include:** ARR, days to renewal, internal health score, signal counts (positive/neutral/negative/high-risk), avg & max risk scores, top signal summary, recommended action, and the computed priority.
 
 #### `gold.account_signals_detail` — Drill-Down View
 
-Every enriched article joined with CRM attributes — lets analysts filter by industry, region, tier, or signal category. It keeps the full history, so filter on `signal_date` to match the 30-day counts in the summary.
+Every relevant article joined with CRM attributes — lets analysts filter by industry, region, tier, or signal category. It keeps the full history, so filter on `signal_date` to match the 90-day counts in the summary.
 
 Both tables have a table-level `COMMENT`, and the key metrics in the summary table have column-level `COMMENT`s for Genie.
 
