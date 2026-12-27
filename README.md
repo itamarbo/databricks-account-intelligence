@@ -11,7 +11,6 @@
 [![Unity Catalog](https://img.shields.io/badge/Unity_Catalog-0078D4?style=for-the-badge)](https://www.databricks.com/product/unity-catalog)
 [![Llama 3.3](https://img.shields.io/badge/Llama_3.3_70B-6C47FF?style=for-the-badge&logo=meta&logoColor=white)](https://ai.meta.com/llama/)
 [![Tavily](https://img.shields.io/badge/Tavily_API-00C244?style=for-the-badge)](https://tavily.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](LICENSE)
 
 <br/>
 
@@ -28,6 +27,8 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 ---
 
 </div>
+
+> **About the data:** the CRM data is synthetic. Company names are real so that the news search returns real articles, but every ARR figure, renewal date, account owner, and health score is invented. No business relationship with these companies is implied.
 
 <br/>
 
@@ -52,7 +53,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 - Every account is enriched with **live web intelligence** automatically
 - LLMs extract sentiment, risk scores, and recommended actions
 - A single **Account 360** table surfaces the accounts that matter most
-- Databricks Genie lets anyone ask _"Which renewals are at risk?"_ in plain English
+- Gold tables are documented for Databricks Genie, the next step toward asking _"Which renewals are at risk?"_ in plain English
 
 </td>
 </tr>
@@ -86,7 +87,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 <br/>
 <h3>💬</h3>
 <h4>Genie-Ready</h4>
-<p>Every column is commented for Databricks Genie — ask questions in natural language, get SQL answers</p>
+<p>Key business columns carry comments that give Databricks Genie the context it needs (Genie Space is on the roadmap)</p>
 </td>
 </tr>
 </table>
@@ -100,7 +101,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 ```
                       ╔══════════════════════════════════════════════════════╗
                       ║            I N T E R N A L   C R M                  ║
-                      ║   12 Enterprise Accounts · ARR · Renewals · Health  ║
+                      ║   22 Enterprise Accounts · ARR · Renewals · Health  ║
                       ╚═════════════════════════╦════════════════════════════╝
                                                 ║
            ┌────────────────────────────────────────────────────────────────┐
@@ -125,7 +126,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
            ┌────────────────────────────────────────────────────────────────┐
            │  🥈 S I L V E R   03_silver_ai_enrichment                     │
            │                                                                │
-           │  Deduplication by URL  ──►  ai_query() with Llama 3.3 70B     │
+           │  Dedup by account+URL  ──►  ai_query() with Llama 3.3 70B     │
            │  Extracts: sentiment · risk_score · signal_category            │
            │            executive_summary · recommended_action              │
            └────────────────────────────────┬───────────────────────────────┘
@@ -146,7 +147,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
                      ▼                                            ▼
               ┌─────────────┐                           ┌──────────────┐
               │ 💬 Genie    │                           │ 📊 AI/BI     │
-              │   Space     │                           │  Dashboards  │
+              │  (planned)  │                           │  Dashboards  │
               └─────────────┘                           └──────────────┘
 ```
 
@@ -171,14 +172,13 @@ Creates the full Unity Catalog structure with metadata-first design:
 | **Schema** | `gold` | Business-ready Account 360 views |
 | **Volume** | `bronze.tavily_raw` | Landing zone for JSONL snapshots |
 
-Seeds `internal.accounts` with **12 enterprise accounts** spanning cybersecurity, SaaS, fintech, cloud, and industrial tech across NA, IL, and EMEA regions:
+Seeds `internal.accounts` with **22 synthetic CRM accounts** spanning cybersecurity, SaaS, fintech, cloud, and industrial tech across NA, IL, and EMEA regions:
 
 | Company | Industry | Tier | Region |
 |:--|:--|:--|:--|
 | NVIDIA | Semiconductors & AI | Strategic | NA |
 | Check Point Software | Cybersecurity | Strategic | IL |
 | monday.com | SaaS / Work OS | Enterprise | IL |
-| CyberArk | Cybersecurity | Enterprise | IL |
 | CrowdStrike | Cybersecurity | Strategic | NA |
 | Palo Alto Networks | Cybersecurity | Strategic | NA |
 | Cloudflare | Cloud & Networking | Enterprise | NA |
@@ -187,8 +187,19 @@ Seeds `internal.accounts` with **12 enterprise accounts** spanning cybersecurity
 | Stripe | FinTech | Strategic | EMEA |
 | Shopify | E-Commerce | Enterprise | NA |
 | Siemens | Industrial Tech | Strategic | EMEA |
+| SAP | Enterprise SaaS | Strategic | EMEA |
+| ASML | Semiconductors | Strategic | EMEA |
+| Adyen | FinTech | Enterprise | EMEA |
+| Spotify | Media & Tech | Enterprise | EMEA |
+| JFrog | DevTools | Mid-Market | IL |
+| Taboola | AdTech | Mid-Market | IL |
+| Atlassian | DevTools | Mid-Market | NA |
+| Palantir | AI & Analytics | Enterprise | NA |
+| Wix | SaaS / Web Builder | Enterprise | IL |
+| Cato Networks | Cybersecurity | Enterprise | IL |
+| Adobe | Enterprise SaaS | Strategic | NA |
 
-Every schema, table, and column carries a SQL `COMMENT` so that Databricks Genie can interpret business context without human help.
+All four schemas, the volume, and every column of the CRM table carry a SQL `COMMENT`, so that Databricks Genie and other users can interpret the business context.
 
 </details>
 
@@ -199,7 +210,7 @@ Every schema, table, and column carries a SQL `COMMENT` so that Databricks Genie
 For each account in the CRM, the notebook:
 
 1. Builds a targeted search query: `"<company>" business news earnings OR product launch OR acquisition OR risk`
-2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, up to 5 results per account)
+2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, `time_range: month`, up to 5 results per account)
 3. Writes raw results as a timestamped **JSONL snapshot** to the Unity Catalog Volume
 4. Appends to `bronze.tavily_raw_news` Delta table with `source_file` and `ingested_at_il` metadata
 
@@ -217,9 +228,10 @@ For each account in the CRM, the notebook:
 
 This is where raw web text becomes structured intelligence:
 
-1. **Deduplication** — `ROW_NUMBER()` over URL keeps only the freshest version of each article
+1. **Deduplication** — `ROW_NUMBER()` over account and URL keeps the freshest version of each article. An article that mentions two customers counts for both
 2. **LLM Inference** — Databricks `ai_query()` calls **Llama 3.3 70B Instruct** with a carefully engineered prompt
 3. **JSON Parsing** — `from_json()` extracts the structured output into typed columns
+4. **Signal Date** — `signal_date` is parsed from the article's publication date, or the day it was first ingested when no date is available
 
 The LLM returns a JSON object with five fields per article:
 
@@ -231,7 +243,7 @@ The LLM returns a JSON object with five fields per article:
 | `executive_summary` | String | One-sentence briefing for an Account Executive |
 | `recommended_action` | String | Concrete next step the AE should take |
 
-**Model config:** `temperature: 0.1` for deterministic output, `max_tokens: 250`, `responseFormat: json_object`
+**Model config:** `temperature: 0.1` for more consistent output, `max_tokens: 250`, `responseFormat: json_object`
 
 </details>
 
@@ -250,7 +262,8 @@ One row per account. Joins CRM data with aggregated signal metrics and applies *
 │                     PRIORITY TRIAGE RULES                        │
 ├──────────────────────────────────────────────────────────────────┤
 │  🔴 Critical — Renewal at Risk                                   │
-│     Renewal ≤ 90 days AND (negative signals ≥ 1 OR risk ≥ 7)    │
+│     Renewal ≤ 90 days AND internal health score < 75             │
+│     AND at least 1 negative article with risk ≥ 7                │
 │                                                                  │
 │  🟠 High — Monitor Closely                                       │
 │     Max risk ≥ 6  OR  internal health score < 75                 │
@@ -263,13 +276,15 @@ One row per account. Joins CRM data with aggregated signal metrics and applies *
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-**Columns include:** ARR, days to renewal, internal health score, signal counts (positive/neutral/negative), avg & max risk scores, top signal summary, recommended action, and the computed priority.
+Rules are evaluated top to bottom, and only articles from the **last 30 days** count. News alone never makes an account Critical: a close renewal and weak internal health must support it.
+
+**Columns include:** ARR, days to renewal, internal health score, signal counts (positive/neutral/negative/high-risk), avg & max risk scores, top signal summary, recommended action, and the computed priority.
 
 #### `gold.account_signals_detail` — Drill-Down View
 
-Every enriched article joined with CRM attributes — lets analysts filter by industry, region, tier, or signal category.
+Every enriched article joined with CRM attributes — lets analysts filter by industry, region, tier, or signal category. It keeps the full history, so filter on `signal_date` to match the 30-day counts in the summary.
 
-Both tables have column-level `COMMENT`s for Genie discoverability.
+Both tables have a table-level `COMMENT`, and the key metrics in the summary table have column-level `COMMENT`s for Genie.
 
 </details>
 
@@ -281,7 +296,7 @@ Both tables have column-level `COMMENT`s for Genie discoverability.
 
 | Requirement | Details |
 |:--|:--|
-| **Databricks Workspace** | Unity Catalog enabled, DBR 13.3 LTS+ |
+| **Databricks Workspace** | Unity Catalog enabled, serverless compute or DBR 15.4 LTS+ (required by `ai_query()`) |
 | **Tavily API Key** | Free tier at [tavily.com](https://tavily.com) |
 | **Foundation Model Access** | `ai_query()` enabled (Llama 3.3 70B Instruct) |
 
@@ -305,22 +320,16 @@ databricks secrets create-scope account_intelligence
 
 # 2. Store the API key (you'll be prompted to paste the value)
 databricks secrets put-secret account_intelligence tavily_api_key
+```
 
 The Bronze notebook automatically retrieves the key at runtime via:
+
+```python
 api_key = dbutils.secrets.get(
     scope="account_intelligence",
     key="tavily_api_key"
 )
-
-</details>
-
-<details>
-<summary><b>Option B: Databricks widget</b> (interactive)</summary>
-<br/>
-
-The Bronze notebook prompts for the key at the top via `dbutils.widgets` — just paste it in and run.
-
-</details>
+```
 
 ### 3 — Run in Order
 
@@ -359,7 +368,10 @@ databricks-account-intelligence/
 ├── 📓 01_setup.ipynb                             Unity Catalog, schemas, seed data
 ├── 📓 02_bronze_tavily_ingestion.ipynb           Tavily API → JSONL → Delta
 ├── 📓 03_silver_ai_enrichment.ipynb              Dedup + LLM enrichment → structured signals
-└── 📓 04_gold_account_360.ipynb                  Account 360 summary + detail tables
+├── 📓 04_gold_account_360.ipynb                  Account 360 summary + detail tables
+│
+└── 📁 scripts/
+    └── 📓 manual_tavily_check.ipynb              Optional: manual Tavily API and secret check
 ```
 
 <br/>
@@ -372,7 +384,7 @@ databricks-account-intelligence/
 
 ### 🏷️ Metadata-First
 
-Every schema, table, and column has a SQL `COMMENT`. This turns Unity Catalog into a **self-documenting data dictionary** that Genie and AI agents can reason over — no tribal knowledge required.
+Schemas, CRM columns, and the key Gold metrics have SQL `COMMENT`s. Unity Catalog becomes a **data dictionary** that Genie and AI agents can use, including what each metric means and which time window it covers.
 
 </td>
 <td width="30%" valign="top">
@@ -386,7 +398,7 @@ LLM enrichment runs inside SQL via Databricks' `ai_query()` function — no Pyth
 
 ### 🔐 Secrets Never Committed
 
-API keys live in `.env` (git-ignored) or Databricks widgets at runtime. The `.gitignore` was set up before the first commit — no secrets in history.
+The Tavily API key lives in **Databricks Secrets** and is read at runtime with `dbutils.secrets.get`. It never appears in the notebooks or in Git history.
 
 </td>
 </tr>
@@ -398,17 +410,18 @@ API keys live in `.env` (git-ignored) or Databricks widgets at runtime. The `.gi
 
 | Status | Feature | Description |
 |:------:|:--------|:------------|
-| ✅ | **Unity Catalog Governance** | Catalog, schemas, volumes, column-level comments |
+| ✅ | **Unity Catalog Setup** | Catalog, schemas, volume, comments on key columns |
 | ✅ | **Bronze Ingestion** | Tavily API → JSONL → Delta with full audit trail |
 | ✅ | **LLM Enrichment** | Llama 3.3 70B structured signal extraction |
 | ✅ | **Account 360 Summary** | Executive-level prioritized view |
 | ✅ | **Account Signals Detail** | Article-level drill-down table |
 | ✅ | **Priority Triage Logic** | Automated Critical / High / Expansion / Stable classification |
-| 🔲 | **Databricks Workflows** | Scheduled orchestration via Lakeflow Jobs |
-| 🔲 | **Delta Live Tables** | Data quality expectations and monitoring |
-| 🔲 | **Genie Space** | Natural-language dashboard on Gold layer |
-| 🔲 | **AI/BI Dashboard** | Executive-ready visual analytics |
-| 🔲 | **CI/CD with DABs** | Databricks Asset Bundles for deployment automation |
+| ✅ | **Lakeflow Job** | Pipeline orchestration. Built in the workspace, not yet exported to this repo |
+| ✅ | **AI/BI Dashboard** | Visual analytics on the Gold layer. Built in the workspace, not yet exported to this repo |
+| 🔲 | **Declarative Automation Bundles** | Job and dashboard as code, with automated deployment |
+| 🔲 | **Incremental Enrichment** | Send only new articles to the LLM instead of the full history on every run |
+| 🔲 | **Lakeflow Pipelines** | Data quality expectations and monitoring |
+| 🔲 | **Genie Space** | Natural-language questions on the Gold layer |
 | 🔲 | **CRM Writeback** | Sync insights back to Salesforce / HubSpot |
 | 🔲 | **Real-Time Alerts** | Notifications for high-risk account changes |
 
@@ -424,7 +437,7 @@ API keys live in `.env` (git-ignored) or Databricks widgets at runtime. The `.gi
 | **LLM** | Llama 3.3 70B Instruct via `ai_query()` |
 | **Language** | SQL + Python (PySpark) |
 | **Notebooks** | Databricks `.ipynb` |
-| **Governance** | Schema & column-level `COMMENT`s |
+| **Governance** | Unity Catalog, with `COMMENT`s on schemas and key columns |
 
 <br/>
 
@@ -457,7 +470,7 @@ Contributions are welcome! Whether it's a new enrichment model, a Genie space co
 
 - Confirm your workspace has Foundation Model APIs enabled
 - Check that `databricks-meta-llama-3-3-70b-instruct` is available in your region
-- Verify the cluster has sufficient memory for model serving
+- Use serverless compute or DBR 15.4 LTS+. The model runs on a serving endpoint, so cluster memory is not the limit
 
 </details>
 
