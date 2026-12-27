@@ -266,10 +266,13 @@ One row per account. Joins CRM data with aggregated signal metrics and applies *
 │     AND at least 1 negative article with risk ≥ 7                │
 │                                                                  │
 │  🟠 High — Monitor Closely                                       │
-│     Max risk ≥ 6  OR  internal health score < 75                 │
+│     Internal health score < 75                                   │
+│     OR at least 1 negative article with risk ≥ 7                 │
+│     OR at least 2 negative articles                              │
 │                                                                  │
 │  🟢 Expansion Opportunity                                        │
-│     Positive signals ≥ 2  AND  zero negative signals             │
+│     Internal health score ≥ 80 AND positive signals ≥ 3          │
+│     AND zero negative signals                                    │
 │                                                                  │
 │  ⚪ Healthy / Stable                                              │
 │     Everything else                                              │
