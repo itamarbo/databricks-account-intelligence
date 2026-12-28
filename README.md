@@ -212,7 +212,7 @@ For each account in the CRM, the notebook:
 1. Builds a targeted search query: `"<company>" business news earnings OR product launch OR acquisition OR risk`
 2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, last 90 days, up to 5 results per account), excluding video, social, and blog sites
 3. Writes raw results as a timestamped **JSONL snapshot** to the Unity Catalog Volume
-4. Appends to `bronze.tavily_raw_news` Delta table with `source_file` and `ingested_at_il` metadata
+4. Appends to `bronze.tavily_raw_news` Delta table with `source_file` and `bronze_created_at` metadata
 
 **Key design choices:**
 - **JSONL + Delta append** — raw data is never overwritten; every snapshot is fully auditable
