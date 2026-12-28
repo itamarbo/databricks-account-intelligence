@@ -100,22 +100,22 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 
 ```
                       ╔══════════════════════════════════════════════════════╗
-                      ║            I N T E R N A L   C R M                  ║
-                      ║   22 Enterprise Accounts · ARR · Renewals · Health  ║
+                      ║            I N T E R N A L   C R M                   ║
+                      ║   22 Enterprise Accounts · ARR · Renewals · Health   ║
                       ╚═════════════════════════╦════════════════════════════╝
                                                 ║
            ┌────────────────────────────────────────────────────────────────┐
-           │  📓 01_setup                                                  │
-           │  Unity Catalog  ·  4 Schemas  ·  Volume  ·  Column Comments   │
+           │  📓 01_setup                                                   │
+           │  Unity Catalog  ·  4 Schemas  ·  Volume  ·  Column Comments    │
            └────────────────────────────────┬───────────────────────────────┘
                                             │
       ╭─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─╮
-      │       M E D A L L I O N             │      A R C H I T E C T U R E   │
+      │       M E D A L L I O N           │   A R C H I T E C T U R E   │
       ╰─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─╯
                                             │
                                             ▼
            ┌────────────────────────────────────────────────────────────────┐
-           │  🥉 B R O N Z E   02_bronze_tavily_ingestion                  │
+           │  🥉 B R O N Z E   02_bronze_tavily_ingestion                   │
            │                                                                │
            │  Tavily REST API  ──►  JSONL snapshots (Volume)                │
            │  Per-account news search  ──►  Delta table append              │
@@ -124,16 +124,16 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
                                             │
                                             ▼
            ┌────────────────────────────────────────────────────────────────┐
-           │  🥈 S I L V E R   03_silver_ai_enrichment                     │
+           │  🥈 S I L V E R   03_silver_ai_enrichment                      │
            │                                                                │
-           │  Dedup by account+URL  ──►  ai_query() with Llama 3.3 70B     │
+           │  Dedup by account+URL  ──►  ai_query() with Llama 3.3 70B      │
            │  Extracts: sentiment · risk_score · signal_category            │
            │            executive_summary · recommended_action              │
            └────────────────────────────────┬───────────────────────────────┘
                                             │
                                             ▼
            ┌────────────────────────────────────────────────────────────────┐
-           │  🥇 G O L D   04_gold_account_360                             │
+           │  🥇 G O L D   04_gold_account_360                              │
            │                                                                │
            │  account_360_summary  ─── One row per account (executive view) │
            │   ├── CRM data + aggregated signals + priority triage          │
@@ -146,7 +146,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
                      ┌──────┘                              └──────┐
                      ▼                                            ▼
               ┌─────────────┐                           ┌──────────────┐
-              │ 💬 Genie    │                           │ 📊 AI/BI     │
+              │ 💬 Genie    │                           │ 📊 AI/BI      │
               │   (Agent)   │                           │  Dashboards  │
               └─────────────┘                           └──────────────┘
 ```
