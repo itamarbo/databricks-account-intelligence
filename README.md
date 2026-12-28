@@ -53,7 +53,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 - Every account is enriched with **live web intelligence** automatically
 - LLMs extract sentiment, risk scores, and recommended actions
 - A single **Account 360** table surfaces the accounts that matter most
-- Gold tables are documented for Databricks Genie, the next step toward asking _"Which renewals are at risk?"_ in plain English
+- Databricks Genie lets anyone ask _"Which renewals are at risk?"_ in plain English and get verified SQL answers and charts
 
 </td>
 </tr>
@@ -86,8 +86,8 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 <td align="center" width="25%">
 <br/>
 <h3>💬</h3>
-<h4>Genie-Ready</h4>
-<p>Key business columns carry comments that give Databricks Genie the context it needs (Genie Space is on the roadmap)</p>
+<h4>Genie Space</h4>
+<p>Natural-language Q&A over Gold tables with curated business instructions, verified SQL examples, and instant charts</p>
 </td>
 </tr>
 </table>
@@ -147,7 +147,7 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
                      ▼                                            ▼
               ┌─────────────┐                           ┌──────────────┐
               │ 💬 Genie    │                           │ 📊 AI/BI     │
-              │  (planned)  │                           │  Dashboards  │
+              │   (Agent)   │                           │  Dashboards  │
               └─────────────┘                           └──────────────┘
 ```
 
@@ -424,10 +424,10 @@ The Tavily API key lives in **Databricks Secrets** and is read at runtime with `
 | ✅ | **Priority Triage Logic** | Automated Critical / High / Expansion / Stable classification |
 | ✅ | **Lakeflow Job** | Pipeline orchestration. Built in the workspace, not yet exported to this repo |
 | ✅ | **AI/BI Dashboard** | Visual analytics on the Gold layer. Built in the workspace, not yet exported to this repo |
+| ✅ | **Genie Space** | Natural-language Q&A on Gold tables with curated instructions and verified SQL examples. Built in the workspace, not yet exported to this repo |
 | 🔲 | **Declarative Automation Bundles** | Job and dashboard as code, with automated deployment |
 | 🔲 | **Incremental Enrichment** | Send only new articles to the LLM instead of the full history on every run |
 | 🔲 | **Lakeflow Pipelines** | Data quality expectations and monitoring |
-| 🔲 | **Genie Space** | Natural-language questions on the Gold layer |
 | 🔲 | **CRM Writeback** | Sync insights back to Salesforce / HubSpot |
 | 🔲 | **Real-Time Alerts** | Notifications for high-risk account changes |
 
@@ -444,6 +444,8 @@ The Tavily API key lives in **Databricks Secrets** and is read at runtime with `
 | **Language** | SQL + Python (PySpark) |
 | **Notebooks** | Databricks `.ipynb` |
 | **Governance** | Unity Catalog, with `COMMENT`s on schemas and key columns |
+| **Orchestration** | Databricks Lakeflow Jobs (Serverless) |
+| **Analytics & AI** | Databricks AI/BI Dashboards + Genie Space |
 
 <br/>
 
