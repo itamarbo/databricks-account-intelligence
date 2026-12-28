@@ -339,13 +339,11 @@ api_key = dbutils.secrets.get(
 
 ### 3 — Run in Order
 
-```
- ①                ②                     ③                      ④
-┌──────────┐    ┌────────────────┐    ┌─────────────────┐    ┌──────────────────┐
-│  Setup   │───►│  Bronze        │───►│  Silver         │───►│  Gold            │
-│          │    │  Ingestion     │    │  AI Enrichment  │    │  Account 360     │
-└──────────┘    └────────────────┘    └─────────────────┘    └──────────────────┘
- 01_setup.ipynb  02_bronze_*.ipynb     03_silver_*.ipynb      04_gold_*.ipynb
+```mermaid
+flowchart LR
+  A["① Setup<br/>01_setup.ipynb"] --> B["② Bronze — Ingestion<br/>02_bronze_*.ipynb"]
+  B --> C["③ Silver — AI Enrichment<br/>03_silver_*.ipynb"]
+  C --> D["④ Gold — Account 360<br/>04_gold_*.ipynb"]
 ```
 
 ### 4 — Explore the Results
