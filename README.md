@@ -1,175 +1,114 @@
-<div align="center">
+# Databricks Account Intelligence
 
-<br/>
+Live news in. A renewal-risk call for every CRM account out.
 
-# ⚡ Databricks Account Intelligence Platform
+[![Databricks](https://img.shields.io/badge/Databricks-FF3621?style=flat-square&logo=databricks&logoColor=white)](https://databricks.com)
+[![Unity Catalog](https://img.shields.io/badge/Unity_Catalog-0078D4?style=flat-square)](https://www.databricks.com/product/unity-catalog)
+[![Delta Lake](https://img.shields.io/badge/Delta_Lake-003366?style=flat-square&logo=delta&logoColor=white)](https://delta.io)
+[![Medallion](https://img.shields.io/badge/Medallion_Architecture-1F2937?style=flat-square)](https://www.databricks.com/glossary/medallion-architecture)
+[![Tavily](https://img.shields.io/badge/Tavily_API-00C244?style=flat-square)](https://tavily.com)
+[![Llama 3.3 70B](https://img.shields.io/badge/Llama_3.3_70B-6C47FF?style=flat-square&logo=meta&logoColor=white)](https://ai.meta.com/llama/)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org)
+[![Spark SQL](https://img.shields.io/badge/Spark_SQL-E25A1C?style=flat-square&logo=apachespark&logoColor=white)](https://docs.databricks.com/en/sql/)
 
-<br/>
+A four-notebook medallion pipeline on Databricks. It searches Tavily for each CRM account, scores the articles with Llama 3.3 70B through `ai_query()`, and publishes two Unity Catalog Gold tables for an AI/BI dashboard and a Genie space.
 
-[![Databricks](https://img.shields.io/badge/Databricks-FF3621?style=for-the-badge&logo=databricks&logoColor=white)](https://databricks.com)
-[![Delta Lake](https://img.shields.io/badge/Delta_Lake-003366?style=for-the-badge&logo=delta&logoColor=white)](https://delta.io)
-[![Unity Catalog](https://img.shields.io/badge/Unity_Catalog-0078D4?style=for-the-badge)](https://www.databricks.com/product/unity-catalog)
-[![Llama 3.3](https://img.shields.io/badge/Llama_3.3_70B-6C47FF?style=for-the-badge&logo=meta&logoColor=white)](https://ai.meta.com/llama/)
-[![Tavily](https://img.shields.io/badge/Tavily_API-00C244?style=for-the-badge)](https://tavily.com)
+Company names are real, so the search returns real articles. ARR, renewal dates, account owners, and health scores are synthetic. No business relationship with these companies is implied.
 
-<br/>
+## 💡 Why this matters
 
-### Turn CRM accounts into AI-enriched intelligence — automatically
-
-A four-notebook **Medallion Architecture** pipeline on Databricks that pulls live web signals<br/>for every enterprise account, runs **LLM inference** to extract structured insights,<br/>and delivers a prioritized **Account 360** view for sales teams, Genie, and BI.
-
-<br/>
-
-[**Get Started »**](#-quick-start) · [Architecture](#-architecture) · [Pipeline Details](#-pipeline-deep-dive) · [Roadmap](#-roadmap)
-
-<br/>
-
----
-
-</div>
-
-> **About the data:** the CRM data is synthetic. Company names are real so that the news search returns real articles, but every ARR figure, renewal date, account owner, and health score is invented. No business relationship with these companies is implied.
-
-<br/>
-
-## 💡 The Problem & The Solution
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### ❌ Before
-
-- Account data lives only in the CRM — static, inward-looking
-- Market signals are trapped in browser tabs and Slack threads
-- Account Executives discover risks **after** the renewal call
-- No structured way to prioritize which accounts need attention now
-
-</td>
-<td width="50%" valign="top">
-
-### ✅ After
-
-- Every account is enriched with **live web intelligence** automatically
-- LLMs extract sentiment, risk scores, and recommended actions
-- A single **Account 360** table surfaces the accounts that matter most
-- Databricks Genie lets anyone ask _"Which renewals are at risk?"_ in plain English and get verified SQL answers and charts
-
-</td>
-</tr>
-</table>
-
-<br/>
-
-## ✨ What It Does
-
-<table>
-<tr>
-<td align="center" width="25%">
-<br/>
-<h3>📡</h3>
-<h4>Live Ingestion</h4>
-<p>Searches Tavily for business news, earnings, launches, M&A, and risk signals for each account</p>
-</td>
-<td align="center" width="25%">
-<br/>
-<h3>🧠</h3>
-<h4>LLM Enrichment</h4>
-<p>Llama 3.3 70B scores sentiment, risk (1–10), signal category, and writes an executive summary per article</p>
-</td>
-<td align="center" width="25%">
-<br/>
-<h3>🎯</h3>
-<h4>Smart Prioritization</h4>
-<p>Automatic triage: <em>Critical — Renewal at Risk</em>, <em>High — Monitor</em>, <em>Expansion Opportunity</em>, or <em>Stable</em></p>
-</td>
-<td align="center" width="25%">
-<br/>
-<h3>💬</h3>
-<h4>Genie Space</h4>
-<p>Natural-language Q&A over Gold tables with curated business instructions, verified SQL examples, and instant charts</p>
-</td>
-</tr>
-</table>
-
-<br/>
+- **The risk shows up late.** Budget cuts, breaches, and M&A sit in browser tabs until the renewal call.
+- **The score is about the contract.** The model judges whether this customer can or will renew a software contract. A share-price move alone stays in the low band.
+- **The answer is a table.** Genie and BI read `gold.account_360_summary` and `gold.account_signals_detail`, with the priority rule stored as four exact labels.
 
 ## 🏗 Architecture
 
-```text
-      ╔═══════════════════════════════════════════════════════╗
-      ║                     INTERNAL CRM                      ║
-      ║    22 Enterprise Accounts · ARR · Renewals · Health   ║
-      ╚═══════════════════════════╦═══════════════════════════╝
-                                  ║
-                                  ▼
-┌───────────────────────────────────────────────────────────────────┐
-│  01_setup                                                         │
-│  Unity Catalog · 4 Schemas · Volume · Column Comments             │
-└─────────────────────────────────┬─────────────────────────────────┘
-                                  │
-======================= MEDALLION ARCHITECTURE ======================
-                                  │
-                                  ▼
-┌───────────────────────────────────────────────────────────────────┐
-│  BRONZE  |  02_bronze_tavily_ingestion                            │
-│                                                                   │
-│  Tavily REST API -> JSONL snapshots (Volume)                      │
-│  Per-account news search -> Delta table append                    │
-│  Fields: title, url, content, published_date, relevance_score     │
-└─────────────────────────────────┬─────────────────────────────────┘
-                                  │
-                                  ▼
-┌───────────────────────────────────────────────────────────────────┐
-│  SILVER  |  03_silver_ai_enrichment                               │
-│                                                                   │
-│  Dedup by account+URL -> ai_query() with Llama 3.3 70B            │
-│  Extracts: sentiment, risk_score, signal_category,                │
-│            executive_summary, recommended_action                  │
-└─────────────────────────────────┬─────────────────────────────────┘
-                                  │
-                                  ▼
-┌───────────────────────────────────────────────────────────────────┐
-│  GOLD    |  04_gold_account_360                                   │
-│                                                                   │
-│  account_360_summary -- One row per account (executive view)      │
-│   ├── CRM data + aggregated signals + priority triage             │
-│   └── Top signal with summary & recommended action                │
-│                                                                   │
-│  account_signals_detail -- Article-level drill-down               │
-│   └── Every signal joined with CRM attributes                     │
-└────────────────┬─────────────────────────────────┬────────────────┘
-                 │                                 │
-                 ▼                                 ▼
-      ┌─────────────────────┐           ┌─────────────────────┐
-      │    Genie (Agent)    │           │   AI/BI Dashboards  │
-      └─────────────────────┘           └─────────────────────┘
+```mermaid
+flowchart TB
+  subgraph sources [Sources]
+    direction LR
+    CRM[internal.accounts]
+    Tavily[Tavily Search API]
+  end
+
+  subgraph bronze [Bronze]
+    direction LR
+    Volume[bronze.tavily_raw]
+    Raw[bronze.tavily_raw_news]
+  end
+
+  subgraph silver [Silver]
+    Signals[silver.enriched_signals]
+  end
+
+  subgraph gold [Gold]
+    direction LR
+    Summary[gold.account_360_summary]
+    Detail[gold.account_signals_detail]
+  end
+
+  subgraph consumers [Workspace consumers]
+    direction LR
+    Dashboard[AI/BI Dashboard]
+    Genie[Genie Space]
+  end
+
+  Tavily --> Volume --> Raw
+  CRM --> Raw
+  Raw --> Signals
+  Signals --> Summary
+  Signals --> Detail
+  CRM --> Summary
+  CRM --> Detail
+  Summary --> Dashboard
+  Detail --> Dashboard
+  Summary --> Genie
+  Detail --> Genie
 ```
 
+`01_setup.ipynb` creates the catalog, the four schemas, the volume, and the CRM seed. The dashboard, the Genie space, and the Lakeflow job are built in the workspace and are not files in this repo.
 
-<br/>
+## ✨ Key capabilities
 
-## 📓 Pipeline Deep Dive
+| Capability | What it does |
+|---|---|
+| **Live ingestion** | One Tavily news search per account. JSONL snapshot in a Unity Catalog volume. Append-only Delta. |
+| **LLM enrichment** | `ai_query()` on `databricks-meta-llama-3-3-70b-instruct`. Sentiment, relevance, event date, risk 1–10, category, executive summary, next action. |
+| **Priority triage** | First match wins on renewal window, CRM health, and recent negative articles. |
+| **Two serving tables** | One row per account, plus every relevant article joined back to CRM attributes. |
+| **Genie-ready metrics** | Table comments, CRM column comments, and comments on the Gold summary metrics the rules depend on. |
+
+Priority values are stored exactly as:
+
+| `account_priority` | Rule, top to bottom |
+|---|---|
+| `Critical - Renewal at Risk` | Renewal within 90 days, health below 75, and at least one negative article with risk 7 or higher |
+| `High - Monitor Closely` | Health below 75, or one such article, or at least two negative articles |
+| `Expansion Opportunity` | Health 80 or higher, at least three positive articles, and zero negative articles |
+| `Healthy / Stable` | Everything else |
+
+Only relevant articles with `signal_date` in the last 90 days enter the summary counts. News alone cannot mark an account Critical. The detail table keeps older relevant articles, so filter it on `signal_date` when comparing it to the summary.
+
+The top signal on the summary row is the highest `risk_score` in that window, then the higher Tavily relevance score.
+
+## 🧱 Data architecture
+
+| Layer | Notebook | Target | Key logic | Purpose |
+|---|---|---|---|---|
+| **Setup / CRM** | `01_setup.ipynb` | Catalog `account_intelligence`. Schemas `internal`, `bronze`, `silver`, `gold`. Volume `bronze.tavily_raw`. Table `internal.accounts`. | Commented schemas, volume, and CRM columns. 22-row synthetic seed. | Governance shell and the account source. |
+| **Bronze** | `02_bronze_tavily_ingestion.ipynb` | `bronze.tavily_raw_news` | News search, `start_date` 90 days back, up to 5 results, JSONL in the volume, Delta append. | Raw, replayable landing. |
+| **Silver** | `03_silver_ai_enrichment.ipynb` | `silver.enriched_signals` | Dedup on account + URL. Drop video, social, blog, and stock-quote URLs. `ai_query()`, `from_json()`, `signal_date`. | One structured signal per account and URL. |
+| **Gold** | `04_gold_account_360.ipynb` | `gold.account_360_summary`, `gold.account_signals_detail` | 90-day relevant aggregate, priority `CASE`, top signal, CRM join. | Current snapshot for BI and Genie. |
+
+Bronze keeps every snapshot. A Tavily `start_date` prefers the last 90 days. Undated pages can still come back. Silver parses dates like `Tue, 11 Mar 2025 17:00:00 GMT`. When that parse misses, the article date falls back to the first day that URL was seen. `signal_date` is the earlier of the extracted event date and the article date. A missing event date keeps the article date.
+
+Each layer has one pipeline timestamp, shifted to `Asia/Jerusalem`: `bronze_created_at`, `silver_created_at`, `gold_updated_at`.
 
 <details>
-<summary><h3>📓 01 — Setup & Governance</h3></summary>
-<br/>
-
-Creates the full Unity Catalog structure with metadata-first design:
-
-| Object | Name | Purpose |
-|:--|:--|:--|
-| **Catalog** | `account_intelligence` | Top-level namespace |
-| **Schema** | `internal` | CRM accounts, ARR, renewals |
-| **Schema** | `bronze` | Raw ingested Tavily data |
-| **Schema** | `silver` | Deduplicated, LLM-enriched signals |
-| **Schema** | `gold` | Business-ready Account 360 views |
-| **Volume** | `bronze.tavily_raw` | Landing zone for JSONL snapshots |
-
-Seeds `internal.accounts` with **22 synthetic CRM accounts** spanning cybersecurity, SaaS, fintech, cloud, and industrial tech across NA, IL, and EMEA regions:
+<summary><strong>CRM seed — 22 accounts</strong></summary>
 
 | Company | Industry | Tier | Region |
-|:--|:--|:--|:--|
+|---|---|---|---|
 | NVIDIA | Semiconductors & AI | Strategic | NA |
 | Check Point Software | Cybersecurity | Strategic | IL |
 | monday.com | SaaS / Work OS | Enterprise | IL |
@@ -193,309 +132,195 @@ Seeds `internal.accounts` with **22 synthetic CRM accounts** spanning cybersecur
 | Cato Networks | Cybersecurity | Enterprise | IL |
 | Adobe | Enterprise SaaS | Strategic | NA |
 
-All four schemas, the volume, and every column of the CRM table carry a SQL `COMMENT`, so that Databricks Genie and other users can interpret the business context.
+Region is a sales territory: `NA`, `IL`, or `EMEA`. Tier is `Strategic`, `Enterprise`, or `Mid-Market`.
 
 </details>
 
 <details>
-<summary><h3>📓 02 — Bronze: Tavily Web Ingestion</h3></summary>
-<br/>
+<summary><strong>Model output and table columns</strong></summary>
 
-For each account in the CRM, the notebook:
+The model returns one JSON object per article. `responseFormat` is `json_object`. `temperature` is `0.1`. `max_tokens` is `350`.
 
-1. Builds a targeted search query: `"<company>" business news earnings OR product launch OR acquisition OR risk`
-2. Calls the **Tavily REST API** (`search_depth: basic`, `topic: news`, last 90 days, up to 5 results per account), excluding video, social, and blog sites
-3. Writes raw results as a timestamped **JSONL snapshot** to the Unity Catalog Volume
-4. Appends to `bronze.tavily_raw_news` Delta table with `source_file` and `bronze_created_at` metadata
+| Field | Meaning |
+|---|---|
+| `sentiment` | `positive`, `neutral`, or `negative` for the customer's business |
+| `is_relevant` | A specific event about this company. Quote pages, generic risk lists, and articles about another company stay out of Gold. |
+| `event_date` | When the event happened, or null when the text does not say |
+| `risk_score` | Integer 1–10 for renewal risk. 1–3 includes a share move or analyst note on its own. 9–10 is a threat to the company. |
+| `signal_category` | `financial`, `product_launch`, `m_and_a`, `security_incident`, `regulatory`, `partnership`, `other` |
+| `executive_summary` | One sentence for the account executive |
+| `recommended_action` | One next step tied to the event |
 
-**Key design choices:**
-- **JSONL + Delta append** — raw data is never overwritten; every snapshot is fully auditable
-- **Israel timezone** (`Asia/Jerusalem`) throughout — timestamps match the team's working hours
-- **Rate limiting** — 300ms sleep between API calls to stay within Tavily quotas
-- **Databricks Secrets** — key is retrieved at runtime via `dbutils.secrets.get`, never hardcoded or exposed in logs
+`gold.account_360_summary` carries CRM attributes plus `days_to_renewal`, `internal_health_score`, signal counts, `avg_external_risk_score`, `max_external_risk_score`, `account_priority`, the top-signal columns, and `gold_updated_at`. An average or max of `0` means the account has no qualifying article in the window.
 
-</details>
+`gold.account_signals_detail` is one relevant article per row: CRM attributes, `sentiment`, `risk_score`, `signal_category`, title, summary, action, `url`, raw `published_date`, `signal_date`, and `gold_updated_at`.
 
-<details>
-<summary><h3>📓 03 — Silver: LLM Enrichment</h3></summary>
-<br/>
-
-This is where raw web text becomes structured intelligence:
-
-1. **Deduplication** — `ROW_NUMBER()` over account and URL keeps the freshest version of each article. An article that mentions two customers counts for both
-2. **LLM Inference** — Databricks `ai_query()` calls **Llama 3.3 70B Instruct** with a carefully engineered prompt
-3. **JSON Parsing** — `from_json()` extracts the structured output into typed columns
-4. **Source Filter** — Videos, social posts, blogs, and stock quote pages are removed before the LLM call
-5. **Signal Date** — `signal_date` is the date of the event itself when the LLM can find it in the text. Otherwise it is the article date, because a search result date can be the last page update rather than the original publication
-
-The LLM returns a JSON object with seven fields per article:
-
-| Field | Type | Description |
-|:--|:--|:--|
-| `sentiment` | `positive / neutral / negative` | Overall tone of the article for this account |
-| `is_relevant` | Boolean | Whether the article reports a specific event about this company. Only relevant articles reach Gold |
-| `event_date` | Date | When the event happened |
-| `risk_score` | `1–10` | Risk to the contract renewal, not to investors. A share price move alone scores 1–3 |
-| `signal_category` | Enum | `financial`, `product_launch`, `m_and_a`, `security_incident`, `regulatory`, `partnership`, `other` |
-| `executive_summary` | String | One-sentence briefing for an Account Executive |
-| `recommended_action` | String | Specific next step tied to the event |
-
-**Model config:** `temperature: 0.1` for more consistent output, `max_tokens: 350`, `responseFormat: json_object`
+Bronze search excludes `youtube.com`, `tipranks.com`, `note.com`, `medium.com`, `substack.com`, `reddit.com`, `stocktwits.com`, `x.com`, `twitter.com`, `facebook.com`, and `linkedin.com`. Silver applies that domain list again and also drops quote URLs on Investing, Yahoo Finance, TradingView, MarketWatch, Nasdaq, MarketBeat, and StockAnalysis.
 
 </details>
 
-<details>
-<summary><h3>📓 04 — Gold: Account 360</h3></summary>
-<br/>
+## 📂 Repository
 
-Produces **two Gold tables** that power dashboards and Genie:
-
-#### `gold.account_360_summary` — Executive View
-
-One row per account. Joins CRM data with aggregated signal metrics and applies **priority triage logic**:
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│                     PRIORITY TRIAGE RULES                        │
-├──────────────────────────────────────────────────────────────────┤
-│  🔴 Critical — Renewal at Risk                                   │
-│     Renewal ≤ 90 days AND internal health score < 75             │
-│     AND at least 1 negative article with risk ≥ 7                │
-│                                                                  │
-│  🟠 High — Monitor Closely                                       │
-│     Internal health score < 75                                   │
-│     OR at least 1 negative article with risk ≥ 7                 │
-│     OR at least 2 negative articles                              │
-│                                                                  │
-│  🟢 Expansion Opportunity                                        │
-│     Internal health score ≥ 80 AND positive signals ≥ 3          │
-│     AND zero negative signals                                    │
-│                                                                  │
-│  ⚪ Healthy / Stable                                              │
-│     Everything else                                              │
-└──────────────────────────────────────────────────────────────────┘
+```text
+databricks-account-intelligence/
+├── 01_setup.ipynb                      Catalog, schemas, volume, CRM seed
+├── 02_bronze_tavily_ingestion.ipynb    Tavily → JSONL → bronze.tavily_raw_news
+├── 03_silver_ai_enrichment.ipynb       Dedup, URL filters, ai_query, signal_date
+├── 04_gold_account_360.ipynb           Summary, detail, column comments
+├── README.md
+├── .gitignore                          .env and .DS_Store
+└── scripts/
+    └── manual_tavily_check.ipynb       Optional secret and API check
 ```
 
-Rules are evaluated top to bottom, and only relevant events from the **last 90 days** count. News alone never makes an account Critical: a close renewal and weak internal health must support it.
+## 📊 Dashboard and analytics
 
-**Columns include:** ARR, days to renewal, internal health score, signal counts (positive/neutral/negative/high-risk), avg & max risk scores, top signal summary, recommended action, and the computed priority.
+Both surfaces read the Gold tables. The AI/BI dashboard and the Genie space, including its business instructions and verified SQL examples, live in the workspace.
 
-#### `gold.account_signals_detail` — Drill-Down View
+### Executive overview
 
-Every relevant article joined with CRM attributes — lets analysts filter by industry, region, tier, or signal category. It keeps the full history, so filter on `signal_date` to match the 90-day counts in the summary.
+`gold.account_360_summary`. One row per account: ARR, days to renewal, health, signal counts, priority, and the highest-risk article.
 
-Both tables have a table-level `COMMENT`, and the key metrics in the summary table have column-level `COMMENT`s for Genie.
+This folder has no dashboard image yet.
 
-</details>
+<!--
+![Executive overview](docs/dashboard-executive-overview.png)
+-->
 
-<br/>
+Drop the export at `docs/dashboard-executive-overview.png` and uncomment the line above.
 
-## 🎯 Quick Start
+### Signal details
 
-### Prerequisites
+`gold.account_signals_detail`. Article-level drill-down with industry, region, tier, category, and `signal_date`.
 
-| Requirement | Details |
-|:--|:--|
-| **Databricks Workspace** | Unity Catalog enabled, serverless compute or DBR 15.4 LTS+ (required by `ai_query()`) |
-| **Tavily API Key** | Free tier at [tavily.com](https://tavily.com) |
-| **Foundation Model Access** | `ai_query()` enabled (Llama 3.3 70B Instruct) |
+This folder has no dashboard image yet.
 
-<br/>
+<!--
+![Signal details](docs/dashboard-signal-details.png)
+-->
 
-### 1 — Clone & Import
+Drop the export at `docs/dashboard-signal-details.png` and uncomment the line above.
 
-```bash
-git clone https://github.com/itamarbo/databricks-account-intelligence.git
-```
-
-Import the four `.ipynb` notebooks into your Databricks workspace via **Repos** or **Git Folders**.
-
-### 2 — Configure Your API Key
-
-Store your Tavily API key securely using **Databricks Secrets** via the Databricks CLI:
-
-```bash
-# 1. Create a secret scope
-databricks secrets create-scope account_intelligence
-
-# 2. Store the API key (you'll be prompted to paste the value)
-databricks secrets put-secret account_intelligence tavily_api_key
-```
-
-The Bronze notebook automatically retrieves the key at runtime via:
-
-```python
-api_key = dbutils.secrets.get(
-    scope="account_intelligence",
-    key="tavily_api_key"
-)
-```
-
-### 3 — Run in Order
-
-```mermaid
-flowchart LR
-  A["① Setup<br/>01_setup.ipynb"] --> B["② Bronze — Ingestion<br/>02_bronze_*.ipynb"]
-  B --> C["③ Silver — AI Enrichment<br/>03_silver_*.ipynb"]
-  C --> D["④ Gold — Account 360<br/>04_gold_*.ipynb"]
-```
-
-### 4 — Explore the Results
+Ask the Genie space which renewals are at risk, or run:
 
 ```sql
--- Which accounts need immediate attention?
 SELECT company_name, arr_usd, days_to_renewal,
        account_priority, top_signal_summary
 FROM account_intelligence.gold.account_360_summary
-WHERE account_priority LIKE 'Critical%'
+WHERE account_priority = 'Critical - Renewal at Risk'
 ORDER BY days_to_renewal;
 ```
 
-Or open a **Databricks Genie Space** on `gold.account_360_summary` and ask in plain English.
+## 🚀 Quickstart
 
-<br/>
+| Requirement | Details |
+|---|---|
+| **Workspace** | Unity Catalog. Serverless compute or Databricks Runtime 15.4 LTS+. `ai_query()` needs both the runtime and a Foundation Model endpoint. |
+| **Tavily** | API key from [tavily.com](https://tavily.com) |
+| **Model** | `databricks-meta-llama-3-3-70b-instruct` available in the workspace region |
 
-## 📂 Repository Structure
+1. **Clone and import.** Repos or Git Folders.
 
-```
-databricks-account-intelligence/
-│
-├── 📄 .gitignore                                 Excludes .env
-├── 📄 README.md                                  This file
-│
-├── 📓 01_setup.ipynb                             Unity Catalog, schemas, seed data
-├── 📓 02_bronze_tavily_ingestion.ipynb           Tavily API → JSONL → Delta
-├── 📓 03_silver_ai_enrichment.ipynb              Dedup + LLM enrichment → structured signals
-├── 📓 04_gold_account_360.ipynb                  Account 360 summary + detail tables
-│
-└── 📁 scripts/
-    └── 📓 manual_tavily_check.ipynb              Optional: manual Tavily API and secret check
-```
+   ```bash
+   git clone https://github.com/itamarbo/databricks-account-intelligence.git
+   ```
 
-<br/>
+2. **Store the API key in Databricks Secrets.**
 
-## 🧭 Key Design Decisions
+   ```bash
+   databricks secrets create-scope account_intelligence
+   databricks secrets put-secret account_intelligence tavily_api_key
+   ```
 
-<table>
-<tr>
-<td width="30%" valign="top">
+   Bronze reads it at runtime:
 
-### 🏷️ Metadata-First
+   ```python
+   api_key = dbutils.secrets.get(
+       scope="account_intelligence",
+       key="tavily_api_key"
+   )
+   ```
 
-Schemas, CRM columns, and the key Gold metrics have SQL `COMMENT`s. Unity Catalog becomes a **data dictionary** that Genie and AI agents can use, including what each metric means and which time window it covers.
+3. **Optional check.** Run `scripts/manual_tavily_check.ipynb` to confirm the secret before ingestion. `01_setup.ipynb` also checks DNS and HTTPS to `api.tavily.com`.
 
-</td>
-<td width="30%" valign="top">
+4. **Run the notebooks in order.**
 
-### 🧠 ai_query() in SQL
+   ```mermaid
+   flowchart LR
+     A[01_setup] --> B[02_bronze_tavily_ingestion]
+     B --> C[03_silver_ai_enrichment]
+     C --> D[04_gold_account_360]
+   ```
 
-LLM enrichment runs inside SQL via Databricks' `ai_query()` function — no Python serving infrastructure, no model deployment. The prompt is versioned alongside the query.
+   | Notebook | On a re-run |
+   |---|---|
+   | `01_setup.ipynb` | Replaces `internal.accounts` with the same 22-row seed. |
+   | `02_bronze_tavily_ingestion.ipynb` | Appends a new JSONL snapshot. It does not call the model. |
+   | `03_silver_ai_enrichment.ipynb` | Rebuilds `silver.enriched_signals` and calls `ai_query()` for every deduplicated article. This is the costly step. |
+   | `04_gold_account_360.ipynb` | Rebuilds both Gold tables from Silver. It does not call the model. `days_to_renewal` is computed at this build. |
 
-</td>
-<td width="30%" valign="top">
+5. **Open the Gold table, the dashboard, or the Genie space.**
 
-### 🔐 Secrets Never Committed
+## 🔐 Design decisions and governance
 
-The Tavily API key lives in **Databricks Secrets** and is read at runtime with `dbutils.secrets.get`. It never appears in the notebooks or in Git history.
+**Unity Catalog is the contract.** One catalog, `account_intelligence`. Schema comments on `internal`, `bronze`, `silver`, and `gold`. A commented volume, `bronze.tavily_raw`. Every CRM column is commented. `silver.enriched_signals` and both Gold tables have table comments. The summary metrics that drive triage — counts, both risk aggregates, ARR, days to renewal, and `account_priority` — have column comments for Genie.
 
-</td>
-</tr>
-</table>
+**Bronze is an audit log. Silver dedupes. Gold is a snapshot.** Each Tavily run writes a timestamped JSONL file and appends `bronze.tavily_raw_news`. Silver keeps the latest row per `account_id` and `url`, including when one article names two customers. Gold is `CREATE OR REPLACE`, so consumers always read the current 90-day picture. Scoring only new URLs is a roadmap item. Today, notebook 03 sends the full deduplicated set to the model.
 
-<br/>
+**Cost and failure stay narrow.** `search_depth` is `basic`, `max_results` is 5, and raw page content is off. Calls are paced at 300 ms. Non-article domains are dropped before `ai_query()`. The Tavily key is a secret, read with `dbutils.secrets.get`, and it is not in the notebooks or in git. The query sent to Tavily is the company name plus the news terms. ARR, health, and owner stay in Databricks. Inference uses a workspace Foundation Model endpoint, so there is no separate model key and no serving cluster to run.
 
 ## 🗺 Roadmap
 
-| Status | Feature | Description |
-|:------:|:--------|:------------|
-| ✅ | **Unity Catalog Setup** | Catalog, schemas, volume, comments on key columns |
-| ✅ | **Bronze Ingestion** | Tavily API → JSONL → Delta with full audit trail |
-| ✅ | **LLM Enrichment** | Llama 3.3 70B structured signal extraction |
-| ✅ | **Account 360 Summary** | Executive-level prioritized view |
-| ✅ | **Account Signals Detail** | Article-level drill-down table |
-| ✅ | **Priority Triage Logic** | Automated Critical / High / Expansion / Stable classification |
-| ✅ | **Lakeflow Job** | Pipeline orchestration. Built in the workspace, not yet exported to this repo |
-| ✅ | **AI/BI Dashboard** | Visual analytics on the Gold layer. Built in the workspace, not yet exported to this repo |
-| ✅ | **Genie Space** | Natural-language Q&A on Gold tables with curated instructions and verified SQL examples. Built in the workspace, not yet exported to this repo |
-| 🔲 | **Declarative Automation Bundles** | Job and dashboard as code, with automated deployment |
-| 🔲 | **Incremental Enrichment** | Send only new articles to the LLM instead of the full history on every run |
-| 🔲 | **Lakeflow Pipelines** | Data quality expectations and monitoring |
-| 🔲 | **CRM Writeback** | Sync insights back to Salesforce / HubSpot |
-| 🔲 | **Real-Time Alerts** | Notifications for high-risk account changes |
+| Status | Item | Where it stands |
+|---|---|---|
+| **In repo** | Unity Catalog setup | Catalog, four schemas, volume, CRM seed, comments |
+| **In repo** | Bronze ingestion | Tavily to JSONL to append-only Delta |
+| **In repo** | LLM enrichment | Llama 3.3 70B structured extraction |
+| **In repo** | Account 360 | Summary, detail, and the priority rules |
+| **Workspace** | Lakeflow Job | Orchestration on serverless. Not exported here. |
+| **Workspace** | AI/BI Dashboard | Visuals on the Gold tables. Not exported here. |
+| **Workspace** | Genie Space | Instructions and verified SQL on the Gold tables. Not exported here. |
+| **Next** | Declarative Automation Bundles | Job and dashboard as code |
+| **Next** | Incremental enrichment | Send only new articles to the model |
+| **Next** | Lakeflow Pipelines | Expectations and monitoring |
+| **Next** | CRM writeback | Push insights to Salesforce or HubSpot |
+| **Next** | Real-time alerts | Notify on high-risk account changes |
 
-<br/>
-
-## 🛠 Tech Stack
-
-| Layer | Technology |
-|:--|:--|
-| **Platform** | Databricks Workspace + Unity Catalog |
-| **Storage** | Delta Lake + Unity Catalog Volumes |
-| **Ingestion** | Tavily Search API (REST) |
-| **LLM** | Llama 3.3 70B Instruct via `ai_query()` |
-| **Language** | SQL + Python (PySpark) |
-| **Notebooks** | Databricks `.ipynb` |
-| **Governance** | Unity Catalog, with `COMMENT`s on schemas and key columns |
-| **Orchestration** | Databricks Lakeflow Jobs (Serverless) |
-| **Analytics & AI** | Databricks AI/BI Dashboards + Genie Space |
-
-<br/>
-
-
-## 🆘 Troubleshooting
+## Troubleshooting
 
 <details>
-<summary><b>❌ Tavily API returns HTTP 401 / 403</b></summary>
+<summary><strong>Tavily returns HTTP 401 or 403</strong></summary>
 
-- Verify your API key is stored in Databricks Secrets (scope: account_intelligence, key: tavily_api_key)
-- Check the key hasn't expired — regenerate at [tavily.com](https://tavily.com)
-- Ensure outbound HTTPS to `api.tavily.com` is allowed (run the connectivity check in `01_setup`)
+- Confirm scope `account_intelligence` and key `tavily_api_key`.
+- Regenerate an expired key at [tavily.com](https://tavily.com).
+- Run the HTTPS check in `01_setup.ipynb` if `api.tavily.com` is blocked.
 
 </details>
 
 <details>
-<summary><b>❌ ai_query() fails or returns empty JSON</b></summary>
+<summary><strong><code>ai_query()</code> fails or returns JSON that will not parse</strong></summary>
 
-- Confirm your workspace has Foundation Model APIs enabled
-- Check that `databricks-meta-llama-3-3-70b-instruct` is available in your region
-- Use serverless compute or DBR 15.4 LTS+. The model runs on a serving endpoint, so cluster memory is not the limit
+- Foundation Model APIs must be enabled.
+- The endpoint name in the notebook is `databricks-meta-llama-3-3-70b-instruct`.
+- Use serverless compute or Databricks Runtime 15.4 LTS+. The model runs on a serving endpoint.
 
 </details>
 
 <details>
-<summary><b>❌ Unity Catalog / schema not found</b></summary>
+<summary><strong>Catalog or schema not found</strong></summary>
 
-- Run `01_setup.ipynb` first — it creates the catalog and all schemas
-- Confirm Unity Catalog is enabled in your workspace admin settings
-- Check you have `CREATE CATALOG` and `CREATE SCHEMA` grants
+- Run `01_setup.ipynb` first.
+- Unity Catalog has to be enabled on the workspace.
+- The principal needs `CREATE CATALOG` and `CREATE SCHEMA`.
 
 </details>
 
-<br/>
+## Resources
 
-## 📚 Resources
-
-| Resource | Link |
-|:--|:--|
-| Databricks Unity Catalog | [docs.databricks.com/data-governance](https://docs.databricks.com/en/data-governance/) |
-| Databricks AI Functions (`ai_query`) | [docs.databricks.com/sql/language-manual/functions/ai_query](https://docs.databricks.com/en/sql/language-manual/functions/ai_query.html) |
-| Tavily API Docs | [docs.tavily.com](https://docs.tavily.com) |
-| Medallion Architecture | [databricks.com/glossary/medallion-architecture](https://www.databricks.com/glossary/medallion-architecture) |
-| Databricks Genie | [docs.databricks.com/genie](https://docs.databricks.com/en/genie/) |
-
-<br/>
-
-
----
-
-<div align="center">
-
-<br/>
-
-**Built for enterprise data & AI teams**
-
-[⬆ Back to Top](#-databricks-account-intelligence-platform)
-
-<br/>
-
-</div>
+| | |
+|---|---|
+| Unity Catalog | [docs.databricks.com/data-governance](https://docs.databricks.com/en/data-governance/) |
+| `ai_query` | [docs.databricks.com/sql/language-manual/functions/ai_query](https://docs.databricks.com/en/sql/language-manual/functions/ai_query.html) |
+| Tavily API | [docs.tavily.com](https://docs.tavily.com) |
+| Medallion architecture | [databricks.com/glossary/medallion-architecture](https://www.databricks.com/glossary/medallion-architecture) |
+| Genie | [docs.databricks.com/genie](https://docs.databricks.com/en/genie/) |
