@@ -273,18 +273,18 @@ ORDER BY days_to_renewal;
 
 | Status | Item | Where it stands |
 |---|---|---|
-| **In repo** | Unity Catalog setup | Catalog, four schemas, volume, CRM seed, comments |
-| **In repo** | Bronze ingestion | Tavily to JSONL to append-only Delta |
-| **In repo** | LLM enrichment | Llama 3.3 70B structured extraction |
-| **In repo** | Account 360 | Summary, detail, and the priority rules |
-| **Workspace** | Lakeflow Job | Orchestration on serverless. Not exported here. |
-| **Workspace** | AI/BI Dashboard | Visuals on the Gold tables. Not exported here. |
-| **Workspace** | Genie Space | Instructions and verified SQL on the Gold tables. Not exported here. |
-| **Next** | Declarative Automation Bundles | Job and dashboard as code |
-| **Next** | Incremental enrichment | Send only new articles to the model |
-| **Next** | Lakeflow Pipelines | Expectations and monitoring |
-| **Next** | CRM writeback | Push insights to Salesforce or HubSpot |
-| **Next** | Real-time alerts | Notify on high-risk account changes |
+| ✅ **In repo** | Unity Catalog setup | Catalog, four schemas, volume, CRM seed, comments |
+| ✅ **In repo** | Bronze ingestion | Tavily to JSONL to append-only Delta |
+| ✅ **In repo** | LLM enrichment | Llama 3.3 70B structured extraction |
+| ✅ **In repo** | Account 360 | Summary, detail, and the priority rules |
+| ☁️ **Workspace** | Lakeflow Job | Orchestration on serverless. Not exported here. |
+| ☁️ **Workspace** | AI/BI Dashboard | Visuals on the Gold tables. Not exported here. |
+| ☁️ **Workspace** | Genie Space | Instructions and verified SQL on the Gold tables. Not exported here. |
+| 🔲 **Next** | Declarative Automation Bundles | Job and dashboard as code |
+| 🔲 **Next** | Incremental enrichment | Send only new articles to the model |
+| 🔲 **Next** | Lakeflow Pipelines | Expectations and monitoring |
+| 🔲 **Next** | CRM writeback | Push insights to Salesforce or HubSpot |
+| 🔲 **Next** | Real-time alerts | Notify on high-risk account changes |
 
 ## Troubleshooting
 
