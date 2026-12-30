@@ -96,62 +96,56 @@ A four-notebook **Medallion Architecture** pipeline on Databricks that pulls liv
 
 ## 🏗 Architecture
 
-<div align="center">
-
-```
-                      ╔══════════════════════════════════════════════════════╗
-                      ║            I N T E R N A L   C R M                   ║
-                      ║   22 Enterprise Accounts · ARR · Renewals · Health   ║
-                      ╚═════════════════════════╦════════════════════════════╝
-                                                ║
-           ┌────────────────────────────────────────────────────────────────┐
-           │  📓 01_setup                                                   │
-           │  Unity Catalog  ·  4 Schemas  ·  Volume  ·  Column Comments    │
-           └────────────────────────────────┬───────────────────────────────┘
-                                            │
-      ╭─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─╮
-      │       M E D A L L I O N           │   A R C H I T E C T U R E   │
-      ╰─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─╯
-                                            │
-                                            ▼
-           ┌────────────────────────────────────────────────────────────────┐
-           │  🥉 B R O N Z E   02_bronze_tavily_ingestion                   │
-           │                                                                │
-           │  Tavily REST API  ──►  JSONL snapshots (Volume)                │
-           │  Per-account news search  ──►  Delta table append              │
-           │  Fields: title, url, content, published_date, relevance_score  │
-           └────────────────────────────────┬───────────────────────────────┘
-                                            │
-                                            ▼
-           ┌────────────────────────────────────────────────────────────────┐
-           │  🥈 S I L V E R   03_silver_ai_enrichment                      │
-           │                                                                │
-           │  Dedup by account+URL  ──►  ai_query() with Llama 3.3 70B      │
-           │  Extracts: sentiment · risk_score · signal_category            │
-           │            executive_summary · recommended_action              │
-           └────────────────────────────────┬───────────────────────────────┘
-                                            │
-                                            ▼
-           ┌────────────────────────────────────────────────────────────────┐
-           │  🥇 G O L D   04_gold_account_360                              │
-           │                                                                │
-           │  account_360_summary  ─── One row per account (executive view) │
-           │   ├── CRM data + aggregated signals + priority triage          │
-           │   └── Top signal with summary & recommended action             │
-           │                                                                │
-           │  account_signals_detail ── Article-level drill-down            │
-           │   └── Every signal joined with CRM attributes                  │
-           └────────────────────────────────────────────────────────────────┘
-                            │                              │
-                     ┌──────┘                              └──────┐
-                     ▼                                            ▼
-              ┌─────────────┐                           ┌──────────────┐
-              │ 💬 Genie    │                           │ 📊 AI/BI      │
-              │   (Agent)   │                           │  Dashboards  │
-              └─────────────┘                           └──────────────┘
+```text
+      ╔═══════════════════════════════════════════════════════╗
+      ║                     INTERNAL CRM                      ║
+      ║    22 Enterprise Accounts · ARR · Renewals · Health   ║
+      ╚═══════════════════════════╦═══════════════════════════╝
+                                  ║
+                                  ▼
+┌───────────────────────────────────────────────────────────────────┐
+│  01_setup                                                         │
+│  Unity Catalog · 4 Schemas · Volume · Column Comments             │
+└─────────────────────────────────┬─────────────────────────────────┘
+                                  │
+======================= MEDALLION ARCHITECTURE ======================
+                                  │
+                                  ▼
+┌───────────────────────────────────────────────────────────────────┐
+│  BRONZE  |  02_bronze_tavily_ingestion                            │
+│                                                                   │
+│  Tavily REST API -> JSONL snapshots (Volume)                      │
+│  Per-account news search -> Delta table append                    │
+│  Fields: title, url, content, published_date, relevance_score     │
+└─────────────────────────────────┬─────────────────────────────────┘
+                                  │
+                                  ▼
+┌───────────────────────────────────────────────────────────────────┐
+│  SILVER  |  03_silver_ai_enrichment                               │
+│                                                                   │
+│  Dedup by account+URL -> ai_query() with Llama 3.3 70B            │
+│  Extracts: sentiment, risk_score, signal_category,                │
+│            executive_summary, recommended_action                  │
+└─────────────────────────────────┬─────────────────────────────────┘
+                                  │
+                                  ▼
+┌───────────────────────────────────────────────────────────────────┐
+│  GOLD    |  04_gold_account_360                                   │
+│                                                                   │
+│  account_360_summary -- One row per account (executive view)      │
+│   ├── CRM data + aggregated signals + priority triage             │
+│   └── Top signal with summary & recommended action                │
+│                                                                   │
+│  account_signals_detail -- Article-level drill-down               │
+│   └── Every signal joined with CRM attributes                     │
+└────────────────┬─────────────────────────────────┬────────────────┘
+                 │                                 │
+                 ▼                                 ▼
+      ┌─────────────────────┐           ┌─────────────────────┐
+      │    Genie (Agent)    │           │   AI/BI Dashboards  │
+      └─────────────────────┘           └─────────────────────┘
 ```
 
-</div>
 
 <br/>
 
@@ -447,18 +441,6 @@ The Tavily API key lives in **Databricks Secrets** and is read at runtime with `
 
 <br/>
 
-## 🤝 Contributing
-
-Contributions are welcome! Whether it's a new enrichment model, a Genie space config, or better triage logic:
-
-```
-1. Fork the repo
-2. Create a feature branch          git checkout -b feature/your-idea
-3. Commit your changes              git commit -m "Add: your feature"
-4. Push and open a Pull Request     git push origin feature/your-idea
-```
-
-<br/>
 
 ## 🆘 Troubleshooting
 
