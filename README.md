@@ -23,50 +23,68 @@ Company names are real, so the search returns real articles. ARR, renewal dates,
 
 ## 🏗 Architecture
 
+One catalog, `account_intelligence`. Each search is kept. The scored table and the two serving tables are rebuilt from the latest account-and-URL set.
+
 ```mermaid
 flowchart TB
-  subgraph sources [Sources]
+  subgraph sources ["1 · Sources"]
     direction LR
-    CRM[internal.accounts]
-    Tavily[Tavily Search API]
+    CRM["internal.accounts<br/>22 accounts · ARR · renewal · health"]
+    TV["Tavily Search API<br/>news · 5 results · 90-day start_date"]
   end
 
-  subgraph bronze [Bronze]
+  CRM -->|company name| TV
+
+  subgraph bronze ["2 · Bronze · 02_bronze_tavily_ingestion · append"]
     direction LR
-    Volume[bronze.tavily_raw]
-    Raw[bronze.tavily_raw_news]
+    VOL["bronze.tavily_raw<br/>JSONL snapshot per run"]
+    BR["bronze.tavily_raw_news<br/>raw article rows"]
   end
 
-  subgraph silver [Silver]
-    Signals[silver.enriched_signals]
+  TV -->|JSON response| VOL
+  VOL -->|append| BR
+
+  subgraph silver ["3 · Silver · 03_silver_ai_enrichment · full refresh"]
+    SV["silver.enriched_signals<br/>latest row per account + URL<br/>Llama 3.3 70B via ai_query"]
   end
 
-  subgraph gold [Gold]
+  BR -->|dedup, then score| SV
+
+  subgraph gold ["4 · Gold · 04_gold_account_360 · full refresh · CRM join"]
     direction LR
-    Summary[gold.account_360_summary]
-    Detail[gold.account_signals_detail]
+    SU["gold.account_360_summary<br/>1 row per account<br/>priority + top signal"]
+    DE["gold.account_signals_detail<br/>1 row per relevant article<br/>full history"]
   end
 
-  subgraph consumers [Workspace consumers]
+  SV -->|relevant · last 90 days| SU
+  SV -->|every relevant article| DE
+
+  subgraph consumers ["5 · Workspace · not in this repo"]
     direction LR
-    Dashboard[AI/BI Dashboard]
-    Genie[Genie Space]
+    BI["AI/BI Dashboard"]
+    GE["Genie Space"]
   end
 
-  Tavily --> Volume --> Raw
-  CRM --> Raw
-  Raw --> Signals
-  Signals --> Summary
-  Signals --> Detail
-  CRM --> Summary
-  CRM --> Detail
-  Summary --> Dashboard
-  Detail --> Dashboard
-  Summary --> Genie
-  Detail --> Genie
+  SU --> BI
+  DE --> BI
+  SU --> GE
+  DE --> GE
+
+  style sources fill:#F4F4F5,stroke:#D4D4D8,color:#18181B
+  style bronze fill:#FFF7ED,stroke:#FDBA74,color:#18181B
+  style silver fill:#F1F5F9,stroke:#CBD5E1,color:#18181B
+  style gold fill:#FFFBEB,stroke:#FCD34D,color:#18181B
+  style consumers fill:#ECFDF5,stroke:#6EE7B7,color:#18181B
 ```
 
-`01_setup.ipynb` creates the catalog, the four schemas, the volume, and the CRM seed. The dashboard, the Genie space, and the Lakeflow job are built in the workspace and are not files in this repo.
+| Layer | Grain | Write | What changes on that hop |
+|---|---|---|---|
+| **Source** · `01_setup.ipynb` | One CRM account | Seed is replaced with the same 22 rows | Commented catalog, four schemas, volume, `internal.accounts` |
+| **Bronze** | One search hit | New JSONL file, then append | Title, URL, content, `published_date`, Tavily score, `bronze_created_at` |
+| **Silver** | One account + URL | Table is replaced. This hop calls the model. | Non-articles dropped. Sentiment, risk, category, summary, action, `signal_date` |
+| **Gold** | One account, and one article | Both tables replaced. No model call. | 90-day counts, `account_priority`, top signal. CRM attributes on every article. |
+
+`internal.accounts` is the search key at ingest and the attribute source at Gold. Silver keeps a row only when that account is still in the CRM. A Lakeflow job in the workspace runs the notebooks. The job, the dashboard, and the Genie space are not files in this folder.
 
 ## ✨ Key capabilities
 
